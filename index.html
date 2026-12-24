@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proto Works 無料ツール｜値付け・原価計算</title>
+<meta name="description" content="ハンドメイドと3Dプリントの値付け・原価計算を、手数料と工賃込みで逆算する無料ツール集。登録不要、入力はブラウザ内だけで処理されます。">
+<style>
+  :root{--bg:#faf6f0;--card:#fff;--ink:#2b2118;--muted:#7a6a5c;--accent:#c96f4a;--accent-dark:#a8552f;--line:#eadfd2;--soft:#fdf1e7}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+  header{text-align:center;padding:28px 0 8px}
+  .badge{display:inline-block;background:var(--soft);color:var(--accent-dark);font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;letter-spacing:.08em}
+  h1{font-size:28px;margin:12px 0 6px;line-height:1.35}
+  header p{color:var(--muted);margin:0;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}h1{font-size:23px}}
+  a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;text-decoration:none;color:var(--ink);box-shadow:0 2px 10px rgba(90,60,30,.05)}
+  a.card:hover{border-color:var(--accent)}
+  .card h2{font-size:18px;margin:0 0 8px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  .go{margin-top:14px;color:var(--accent-dark);font-weight:700;font-size:14px}
+  footer{margin-top:32px;font-size:12px;color:var(--muted);text-align:center;line-height:1.9}
+  footer a{color:var(--accent-dark)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">PROTO WORKS</span>
+    <h1>作る人のための、無料計算ツール</h1>
+    <p>材料費だけで値付けして赤字にならないために。手数料・工賃込みで売値を逆算します。<br>登録不要。入力した数値はブラウザの外へ送信されません。</p>
+  </header>
+  <div class="grid">
+    <a class="card" href="handmade-pricing/">
+      <h2>ハンドメイド値付け逆算</h2>
+      <p>材料費・作業時間×時給・送料・利益から、minne／Creema／BOOTHの手数料を引いても必要分が残る販売価格を計算。販売所くらべ付き。</p>
+      <div class="go">計算する →</div>
+    </a>
+    <a class="card" href="3d-print-pricing/">
+      <h2>3Dプリント原価・売値計算</h2>
+      <p>フィラメント・電気代・プリンタ償却・失敗率・後加工の工賃から、1個あたり原価と手数料込みの売値を計算。</p>
+      <div class="go">計算する →</div>
+    </a>
+  </div>
+  <footer>
+    制作支援ツールや素材は <a href="https://proto-works-shop.booth.pm" target="_blank" rel="noopener">BOOTH「Proto Works」</a> でも公開しています。<br>
+    <a href="privacy.html">プライバシーポリシー・運営者情報</a>
+  </footer>
+</div>
+</body>
+</html>
