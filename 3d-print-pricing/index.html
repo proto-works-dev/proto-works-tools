@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3Dプリント原価・売値計算｜フィラメント・電気代・失敗率込み</title>
+<meta name="description" content="フィラメント使用量・印刷時間・電気代・プリンタ償却・失敗率・後加工の工賃から、3Dプリント作品の1個あたり原価と、販売手数料を引いても残る売値を計算する無料ツール。登録不要、入力はブラウザ内だけで処理されます。">
+<style>
+  :root{
+    --bg:#f2f6f6; --card:#ffffff; --ink:#17302e; --muted:#5f7371;
+    --accent:#0f766e; --accent-dark:#0b5a54; --line:#d9e6e4;
+    --good:#2e7d4f; --bad:#b3261e; --soft:#e6f3f1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+  header{text-align:center;padding:24px 0 8px}
+  header .badge{display:inline-block;background:var(--soft);color:var(--accent-dark);font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;letter-spacing:.08em}
+  h1{font-size:28px;margin:12px 0 6px;line-height:1.35}
+  header p{color:var(--muted);margin:0;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr} h1{font-size:23px} .result-main .price{font-size:34px}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(15,80,75,.05)}
+  .card h2{font-size:16px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .card h2 .num{background:var(--accent);color:#fff;width:22px;height:22px;border-radius:50%;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  label{display:block;font-size:13px;font-weight:700;margin:14px 0 4px}
+  label:first-of-type{margin-top:0}
+  .hint{font-size:12px;color:var(--muted);font-weight:400}
+  .field{display:flex;align-items:center;gap:8px}
+  input[type=number],select{width:100%;min-width:0;font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-moz-appearance:textfield;appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .unit{color:var(--muted);font-size:14px;flex:none}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .presets button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;color:var(--ink)}
+  .presets button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .result-main{text-align:center;background:var(--soft);border-radius:14px;padding:18px 12px;margin-bottom:14px}
+  .result-main .label{font-size:13px;color:var(--accent-dark);font-weight:700;letter-spacing:.06em}
+  .result-main .price{font-size:40px;font-weight:800;line-height:1.2}
+  .result-main .sub{font-size:13px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left;font-weight:400;color:var(--muted)}
+  tr.total td{font-weight:800;border-bottom:none;font-size:15px}
+  tr.total td:first-child{color:var(--ink)}
+  .pos{color:var(--good);font-weight:700}.neg{color:var(--bad);font-weight:700}
+  .compare tr.now td{background:var(--soft);font-weight:700}
+  .note{font-size:12px;color:var(--muted);margin-top:10px}
+  .warn{font-size:12px;color:var(--bad);margin-top:6px;min-height:1em}
+  .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .actions button{flex:1;min-width:140px;padding:12px;border-radius:10px;border:1.5px solid var(--accent);background:#fff;color:var(--accent-dark);font-size:15px;font-weight:700;cursor:pointer}
+  .actions button.primary{background:var(--accent);color:#fff}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{margin-top:28px;font-size:12px;color:var(--muted);text-align:center;line-height:1.8}
+  footer a{color:var(--accent-dark)}
+  .check{margin-top:16px}
+  .check .verdict{font-size:15px;font-weight:700;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">登録不要・無料</span>
+    <h1>3Dプリント原価・売値計算</h1>
+    <p>材料費だけだと、失敗と後加工で利益が消えます。<br>電気代・機械の償却・失敗率まで入れて、1個の原価と売値を出しましょう。</p>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="入力">
+      <h2><span class="num">1</span>印刷にかかるもの</h2>
+
+      <label>フィラメントの目安 <span class="hint">押すとスプール価格の目安が入ります。実際の購入価格に直してください</span></label>
+      <div class="presets" id="filamentPresets" role="group" aria-label="フィラメント種類">
+        <button type="button" data-price="2500" aria-pressed="true">PLA</button>
+        <button type="button" data-price="2800" aria-pressed="false">PETG</button>
+        <button type="button" data-price="2600" aria-pressed="false">ABS</button>
+        <button type="button" data-price="3500" aria-pressed="false">TPU</button>
+      </div>
+
+      <div class="two">
+        <div>
+          <label for="usedWeight">使用量 <span class="hint">サポート込み、1回分</span></label>
+          <div class="field"><input type="number" id="usedWeight" value="45" min="0" step="0.1" inputmode="decimal"><span class="unit">g</span></div>
+        </div>
+        <div>
+          <label for="units">1回で作れる個数</label>
+          <div class="field"><input type="number" id="units" value="1" min="1" step="1" inputmode="numeric"><span class="unit">個</span></div>
+        </div>
+      </div>
+
+      <div class="two">
+        <div>
+          <label for="spoolPrice">スプール価格</label>
+          <div class="field"><input type="number" id="spoolPrice" value="2500" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        </div>
+        <div>
+          <label for="spoolWeight">スプール重量</label>
+          <div class="field"><input type="number" id="spoolWeight" value="1000" min="0" inputmode="numeric"><span class="unit">g</span></div>
+        </div>
+      </div>
+
+      <div class="two">
+        <div>
+          <label for="printHours">印刷時間（時）</label>
+          <div class="field"><input type="number" id="printHours" value="3" min="0" inputmode="numeric"><span class="unit">時間</span></div>
+        </div>
+        <div>
+          <label for="printMinutes">印刷時間（分）</label>
+          <div class="field"><input type="number" id="printMinutes" value="30" min="0" max="59" inputmode="numeric"><span class="unit">分</span></div>
+        </div>
+      </div>
+
+      <div class="two">
+        <div>
+          <label for="powerW">平均消費電力 <span class="hint">最大ではなく平均の目安</span></label>
+          <div class="field"><input type="number" id="powerW" value="100" min="0" inputmode="numeric"><span class="unit">W</span></div>
+        </div>
+        <div>
+          <label for="kwhPrice">電気料金</label>
+          <div class="field"><input type="number" id="kwhPrice" value="31" min="0" step="0.1" inputmode="decimal"><span class="unit">円/kWh</span></div>
+        </div>
+      </div>
+
+      <div class="two">
+        <div>
+          <label for="printerPrice">プリンタ価格 <span class="hint">償却用。不要なら0</span></label>
+          <div class="field"><input type="number" id="printerPrice" value="40000" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        </div>
+        <div>
+          <label for="lifespanHours">想定使用時間</label>
+          <div class="field"><input type="number" id="lifespanHours" value="2000" min="0" inputmode="numeric"><span class="unit">時間</span></div>
+        </div>
+      </div>
+
+      <label for="failureRate">失敗率 <span class="hint">失敗した印刷の材料・電気・償却を成功分に乗せます</span></label>
+      <div class="field"><input type="number" id="failureRate" value="10" min="0" max="99" step="0.1" inputmode="decimal"><span class="unit">%</span></div>
+      <div class="warn" id="warn" role="status"></div>
+
+      <h2 style="margin-top:24px"><span class="num">2</span>仕上げと販売</h2>
+
+      <div class="two">
+        <div>
+          <label for="postMinutes">後加工・検品 <span class="hint">1個あたり</span></label>
+          <div class="field"><input type="number" id="postMinutes" value="15" min="0" inputmode="numeric"><span class="unit">分</span></div>
+        </div>
+        <div>
+          <label for="wage">自分の時給</label>
+          <div class="field"><input type="number" id="wage" value="1000" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        </div>
+      </div>
+
+      <div class="two">
+        <div>
+          <label for="packaging">梱包材・その他 <span class="hint">1個あたり</span></label>
+          <div class="field"><input type="number" id="packaging" value="150" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        </div>
+        <div>
+          <label for="shipping">送料の自己負担 <span class="hint">買い手負担なら0</span></label>
+          <div class="field"><input type="number" id="shipping" value="350" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        </div>
+      </div>
+
+      <label for="profit">上乗せしたい利益 <span class="hint">工賃とは別に残したい分、1個あたり</span></label>
+      <div class="field"><input type="number" id="profit" value="500" min="0" inputmode="numeric"><span class="unit">円</span></div>
+
+      <label>売る場所 <span class="hint">手数料は目安。公式条件をご確認ください</span></label>
+      <div class="presets" id="shopPresets" role="group" aria-label="販売所">
+        <button type="button" data-fee="5.6" data-fixed="45" aria-pressed="true">BOOTH</button>
+        <button type="button" data-fee="10.659" data-fixed="0" aria-pressed="false">minne</button>
+        <button type="button" data-fee="10.67" data-fixed="0" aria-pressed="false">Creema</button>
+        <button type="button" data-fee="custom" data-fixed="0" aria-pressed="false">その他</button>
+      </div>
+      <div class="two">
+        <div>
+          <label for="feeRate">手数料率</label>
+          <div class="field"><input type="number" id="feeRate" value="5.6" min="0" max="99" step="0.001" inputmode="decimal"><span class="unit">%</span></div>
+        </div>
+        <div>
+          <label for="feeFixed">固定手数料 <span class="hint">1注文あたり</span></label>
+          <div class="field"><input type="number" id="feeFixed" value="45" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        </div>
+      </div>
+
+      <label for="round">価格の丸め方</label>
+      <select id="round">
+        <option value="1">1円単位（そのまま）</option>
+        <option value="10" selected>10円単位に切り上げ</option>
+        <option value="50">50円単位に切り上げ</option>
+        <option value="100">100円単位に切り上げ</option>
+      </select>
+      <p class="note">フィラメント価格・電気料金・手数料率は2026年12月時点の目安です。ご自身の購入価格・契約・販売所の公式条件に合わせて直してください。入力内容はこのブラウザ内だけで処理され、送信されません。</p>
+    </section>
+
+    <section class="card" aria-label="計算結果" aria-live="polite">
+      <h2><span class="num">3</span>原価と売値（1個あたり）</h2>
+      <div class="result-main">
+        <div class="label">おすすめ販売価格</div>
+        <div class="price" id="outPrice">—</div>
+        <div class="sub" id="outSub"></div>
+      </div>
+      <table>
+        <tr><td>フィラメント代</td><td id="rMaterial"></td></tr>
+        <tr><td>電気代</td><td id="rElectric"></td></tr>
+        <tr><td>プリンタ償却</td><td id="rMachine"></td></tr>
+        <tr><td>失敗率の上乗せ分</td><td id="rFailure"></td></tr>
+        <tr><td>後加工の工賃</td><td id="rLabor"></td></tr>
+        <tr><td>梱包・その他／送料負担</td><td id="rPackShip"></td></tr>
+        <tr class="total"><td>原価合計（利益を除く）</td><td id="rCost"></td></tr>
+        <tr><td>上乗せ利益</td><td id="rProfit"></td></tr>
+        <tr><td>販売手数料</td><td id="rFee"></td></tr>
+        <tr class="total"><td>手元に残る合計</td><td id="rTake"></td></tr>
+      </table>
+      <p class="note">内訳は1円未満を四捨五入して表示するため、合計と数円ずれる場合があります。売値は端数を切り捨てずに計算しています。</p>
+
+      <div class="check">
+        <label for="myPrice">いま考えている価格で売ると？</label>
+        <div class="field"><input type="number" id="myPrice" placeholder="例：1500" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary" id="copyBtn">結果をコピー</button>
+        <button type="button" id="resetBtn">入力をリセット</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px" aria-label="失敗率の影響">
+    <h2><span class="num">4</span>失敗率でどれだけ変わる？ <span class="hint">ほかの条件は同じ場合の1個あたり</span></h2>
+    <table class="compare">
+      <thead><tr><th>失敗率</th><th>原価合計</th><th>必要な売値</th></tr></thead>
+      <tbody id="failureBody"></tbody>
+    </table>
+    <p class="note">失敗率を下げる（造形条件を安定させる）ことは、値上げと同じくらい利益を守ります。実際の失敗率は「失敗した回数 ÷ 印刷した回数」で記録すると、感覚ではなく数字で値付けできます。</p>
+  </section>
+
+  <footer>
+    本ツールは原価と値付けの目安を計算するもので、税務・会計の助言ではありません。<br>
+    制作支援ツールや素材は <a href="https://proto-works-shop.booth.pm" target="_blank" rel="noopener">BOOTH「Proto Works」</a> でも公開しています。
+  </footer>
+</div>
+<div class="toast" id="toast">コピーしました</div>
+
+<script>
+"use strict";
+
+// 入力を安全な非負の数にする（空欄・文字・負数・NaNは0）
+function sanitize(v) {
+  var n = typeof v === "number" ? v : parseFloat(v);
+  return isNaN(n) || !isFinite(n) || n < 0 ? 0 : n;
+}
+
+// 必要手取り(need)から販売価格を逆算する。
+// 価格 P、手数料率 r(%)、固定手数料 f のとき 手取り = P - P*r/100 - f = need
+// よって P = (need + f) / (1 - r/100)。need が0以下なら価格も0（売らない想定）。
+function calcPrice(need, feeRate, feeFixed, roundUnit) {
+  need = sanitize(need); feeRate = sanitize(feeRate); feeFixed = sanitize(feeFixed);
+  if (feeRate >= 100) return null;
+  if (need <= 0) return 0;
+  var raw = (need + feeFixed) / (1 - feeRate / 100);
+  var unit = roundUnit > 0 ? roundUnit : 1;
+  return Math.ceil(raw / unit) * unit;
+}
+function feeOf(price, feeRate, feeFixed) {
+  price = sanitize(price);
+  if (price <= 0) return 0;
+  return Math.round(price * sanitize(feeRate) / 100) + sanitize(feeFixed);
+}
+
+// 1個あたりの原価を計算する。失敗率が100%以上なら計算不能として null。
+// 印刷まわり（材料・電気・償却）は1回分を個数で割り、
+// 失敗込み原価 = 印刷原価 ÷ (1 - 失敗率) とする（成功1回に必要な試行回数の期待値）。
+function calcUnitCost(o) {
+  o = o || {};
+  var failureRate = sanitize(o.failureRate);
+  if (failureRate >= 100) return null;
+  var units = Math.max(1, Math.floor(sanitize(o.units)) || 1);
+  var printHours = sanitize(o.printHours) + sanitize(o.printMinutes) / 60;
+  var spoolWeight = sanitize(o.spoolWeight);
+  var materialBatch = spoolWeight > 0
+    ? sanitize(o.spoolPrice) / spoolWeight * sanitize(o.usedWeight) : 0;
+  var electricBatch = sanitize(o.powerW) / 1000 * printHours * sanitize(o.kwhPrice);
+  var lifespan = sanitize(o.lifespanHours);
+  var machineBatch = lifespan > 0
+    ? sanitize(o.printerPrice) / lifespan * printHours : 0;
+
+  var material = materialBatch / units;
+  var electric = electricBatch / units;
+  var machine = machineBatch / units;
+  var printSubtotal = material + electric + machine;
+  var printWithFailure = printSubtotal / (1 - failureRate / 100);
+  var failureExtra = printWithFailure - printSubtotal;
+  var labor = sanitize(o.postMinutes) / 60 * sanitize(o.wage);
+  var packaging = sanitize(o.packaging);
+  var shipping = sanitize(o.shipping);
+  var cost = printWithFailure + labor + packaging + shipping;
+
+  return {
+    units: units, printHours: printHours,
+    material: material, electric: electric, machine: machine,
+    printSubtotal: printSubtotal, failureExtra: failureExtra,
+    printWithFailure: printWithFailure,
+    labor: labor, packaging: packaging, shipping: shipping, cost: cost
+  };
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { sanitize: sanitize, calcPrice: calcPrice, feeOf: feeOf, calcUnitCost: calcUnitCost };
+}
+
+if (typeof document !== "undefined") {
+  var $ = function (id) { return document.getElementById(id); };
+  var yen = function (n) { return Math.round(n).toLocaleString("ja-JP") + "円"; };
+  var num = function (id) { return sanitize($(id).value); };
+  var FIELDS = ["usedWeight","units","spoolPrice","spoolWeight","printHours","printMinutes",
+    "powerW","kwhPrice","printerPrice","lifespanHours","failureRate",
+    "postMinutes","wage","packaging","shipping","profit","feeRate","feeFixed"];
+  var DEFAULTS = { usedWeight:45, units:1, spoolPrice:2500, spoolWeight:1000,
+    printHours:3, printMinutes:30, powerW:100, kwhPrice:31,
+    printerPrice:40000, lifespanHours:2000, failureRate:10,
+    postMinutes:15, wage:1000, packaging:150, shipping:350, profit:500,
+    feeRate:5.6, feeFixed:45, round:"10", myPrice:"" };
+  var currentShop = "BOOTH";
+
+  function readInputs(failureOverride) {
+    var o = {};
+    FIELDS.forEach(function (id) { o[id] = num(id); });
+    if (typeof failureOverride === "number") o.failureRate = failureOverride;
+    return o;
+  }
+
+  function render() {
+    var inputs = readInputs();
+    var warn = "";
+    if (inputs.failureRate >= 100) warn = "失敗率100%では成功品が作れないため、99%として計算しています。";
+    else if (inputs.spoolWeight <= 0 && inputs.usedWeight > 0) warn = "スプール重量が0のため、フィラメント代を0円として計算しています。";
+    else if (inputs.lifespanHours <= 0 && inputs.printerPrice > 0) warn = "想定使用時間が0のため、プリンタ償却を0円として計算しています。";
+    $("warn").textContent = warn;
+
+    var capped = readInputs(Math.min(inputs.failureRate, 99));
+    var c = calcUnitCost(capped);
+    var profit = inputs.profit;
+    var feeRate = Math.min(inputs.feeRate, 99.999), feeFixed = inputs.feeFixed;
+    var roundUnit = parseInt($("round").value, 10) || 1;
+    var need = c.cost + profit;
+    var price = calcPrice(need, feeRate, feeFixed, roundUnit);
+    var fee = feeOf(price, feeRate, feeFixed);
+    var take = price - fee;
+
+    $("outPrice").textContent = yen(price);
+    $("outSub").textContent = price > 0
+      ? currentShop + "で売る場合／原価 " + yen(c.cost) + " ＋ 利益 " + yen(profit) + " が手数料を引いても残ります"
+      : "原価と利益が0のため、売値は0円です";
+    $("rMaterial").textContent = yen(c.material);
+    $("rElectric").textContent = yen(c.electric);
+    $("rMachine").textContent = yen(c.machine);
+    $("rFailure").textContent = yen(c.failureExtra);
+    $("rLabor").textContent = yen(c.labor);
+    $("rPackShip").textContent = yen(c.packaging + c.shipping);
+    $("rCost").textContent = yen(c.cost);
+    $("rProfit").textContent = yen(profit);
+    $("rFee").textContent = "−" + yen(fee);
+    $("rTake").textContent = yen(take);
+
+    var my = parseFloat($("myPrice").value);
+    var verdict = $("verdict");
+    if (isNaN(my) || my <= 0) {
+      verdict.textContent = "";
+    } else {
+      var myFee = feeOf(my, feeRate, feeFixed);
+      var left = my - myFee - c.cost;
+      if (left >= 0) {
+        verdict.innerHTML = "手数料 " + yen(myFee) + " と原価 " + yen(c.cost)
+          + " を引いて <span class='pos'>" + yen(left) + " 残ります</span>";
+      } else {
+        verdict.innerHTML = "手数料 " + yen(myFee) + " と原価 " + yen(c.cost)
+          + " を引くと <span class='neg'>" + yen(-left) + " 足りません</span>";
+      }
+    }
+
+    var rates = [0, 5, 10, 20, 30];
+    if (rates.indexOf(Math.round(inputs.failureRate)) === -1 && inputs.failureRate < 100) {
+      rates.push(Math.round(inputs.failureRate * 10) / 10);
+      rates.sort(function (a, b) { return a - b; });
+    }
+    $("failureBody").innerHTML = rates.map(function (r) {
+      var cc = calcUnitCost(readInputs(r));
+      var p = calcPrice(cc.cost + profit, feeRate, feeFixed, roundUnit);
+      var now = Math.abs(r - inputs.failureRate) < 0.05;
+      return "<tr" + (now ? " class='now'" : "") + "><td>" + r + "%"
+        + (now ? "（いまの設定）" : "") + "</td><td>" + yen(cc.cost) + "</td><td>" + yen(p) + "</td></tr>";
+    }).join("");
+
+    return { price: price, fee: fee, take: take, profit: profit, cost: c,
+             failureRate: inputs.failureRate };
+  }
+
+  FIELDS.concat(["myPrice"]).forEach(function (id) {
+    $(id).addEventListener("input", render);
+  });
+  $("round").addEventListener("change", render);
+
+  function presetGroup(id, onPick) {
+    $(id).addEventListener("click", function (e) {
+      var btn = e.target.closest("button");
+      if (!btn) return;
+      Array.prototype.forEach.call(this.children, function (b) { b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      onPick(btn);
+      render();
+    });
+  }
+  presetGroup("filamentPresets", function (btn) {
+    $("spoolPrice").value = btn.dataset.price;
+    if (num("spoolWeight") <= 0) $("spoolWeight").value = 1000;
+  });
+  presetGroup("shopPresets", function (btn) {
+    currentShop = btn.textContent;
+    if (btn.dataset.fee !== "custom") {
+      $("feeRate").value = btn.dataset.fee;
+      $("feeFixed").value = btn.dataset.fixed;
+    }
+  });
+
+  function showToast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(function () { t.classList.remove("show"); }, 1800);
+  }
+  $("copyBtn").addEventListener("click", function () {
+    var r = render(), c = r.cost;
+    var text = "【3Dプリント原価メモ】" + currentShop + "／1個あたり\n"
+      + "販売価格: " + yen(r.price) + "\n"
+      + "フィラメント " + yen(c.material) + "／電気 " + yen(c.electric)
+      + "／償却 " + yen(c.machine) + "／失敗上乗せ " + yen(c.failureExtra)
+      + "（失敗率" + r.failureRate + "%）\n"
+      + "後加工工賃 " + yen(c.labor) + "／梱包・送料 " + yen(c.packaging + c.shipping) + "\n"
+      + "原価合計: " + yen(c.cost) + "／利益: " + yen(r.profit)
+      + "／販売手数料: " + yen(r.fee) + "／手元に残る合計: " + yen(r.take);
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      showToast(ok ? "コピーしました" : "コピーできませんでした");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { showToast("コピーしました"); }, fallback);
+    } else { fallback(); }
+  });
+
+  $("resetBtn").addEventListener("click", function () {
+    Object.keys(DEFAULTS).forEach(function (id) { $(id).value = DEFAULTS[id]; });
+    currentShop = "BOOTH";
+    ["filamentPresets", "shopPresets"].forEach(function (gid) {
+      Array.prototype.forEach.call($(gid).children, function (b, i) {
+        b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+      });
+    });
+    render();
+  });
+
+  render();
+}
+</script>
+</body>
+</html>
