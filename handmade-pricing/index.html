@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ハンドメイド値付け逆算｜手数料・工賃込みで売値を計算</title>
+<meta name="description" content="材料費・作業時間・時給・送料・販売手数料から、赤字にならない販売価格を逆算する無料ツール。minne・Creema・BOOTHの手数料比較付き。登録不要、入力はブラウザ内だけで処理されます。">
+<style>
+  :root{
+    --bg:#faf6f0; --card:#ffffff; --ink:#2b2118; --muted:#7a6a5c;
+    --accent:#c96f4a; --accent-dark:#a8552f; --line:#eadfd2;
+    --good:#2e7d4f; --bad:#b3261e; --soft:#fdf1e7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+  header{text-align:center;padding:24px 0 8px}
+  header .badge{display:inline-block;background:var(--soft);color:var(--accent-dark);font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;letter-spacing:.08em}
+  h1{font-size:28px;margin:12px 0 6px;line-height:1.35}
+  header p{color:var(--muted);margin:0;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr} h1{font-size:23px}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(90,60,30,.05)}
+  .card h2{font-size:16px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .card h2 .num{background:var(--accent);color:#fff;width:22px;height:22px;border-radius:50%;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  label{display:block;font-size:13px;font-weight:700;margin:14px 0 4px}
+  label:first-of-type{margin-top:0}
+  .hint{font-size:12px;color:var(--muted);font-weight:400}
+  .field{display:flex;align-items:center;gap:8px}
+  input[type=number],select{width:100%;font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-moz-appearance:textfield;appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .unit{color:var(--muted);font-size:14px;flex:none}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .presets button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;color:var(--ink)}
+  .presets button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .result-main{text-align:center;background:var(--soft);border-radius:14px;padding:18px 12px;margin-bottom:14px}
+  .result-main .label{font-size:13px;color:var(--accent-dark);font-weight:700;letter-spacing:.06em}
+  .result-main .price{font-size:40px;font-weight:800;line-height:1.2}
+  .result-main .sub{font-size:13px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left;font-weight:400;color:var(--muted)}
+  tr.total td{font-weight:800;border-bottom:none;font-size:15px}
+  tr.total td:first-child{color:var(--ink)}
+  .pos{color:var(--good);font-weight:700}.neg{color:var(--bad);font-weight:700}
+  .compare td,.compare th{text-align:right}
+  .compare td:first-child,.compare th:first-child{text-align:left}
+  .compare tr.best td{background:var(--soft);font-weight:700}
+  .note{font-size:12px;color:var(--muted);margin-top:10px}
+  .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .actions button{flex:1;min-width:140px;padding:12px;border-radius:10px;border:1.5px solid var(--accent);background:#fff;color:var(--accent-dark);font-size:15px;font-weight:700;cursor:pointer}
+  .actions button.primary{background:var(--accent);color:#fff}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{margin-top:28px;font-size:12px;color:var(--muted);text-align:center;line-height:1.8}
+  footer a{color:var(--accent-dark)}
+  .check{margin-top:16px}
+  .check .verdict{font-size:15px;font-weight:700;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">登録不要・無料</span>
+    <h1>ハンドメイド値付け逆算</h1>
+    <p>材料費だけで決めると、手数料と工賃で赤字になります。<br>必要な手取りから、売値を逆算しましょう。</p>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="入力">
+      <h2><span class="num">1</span>かかるお金と時間</h2>
+
+      <label for="material">材料費 <span class="hint">1個あたり</span></label>
+      <div class="field"><input type="number" id="material" value="800" min="0" inputmode="numeric"><span class="unit">円</span></div>
+
+      <label for="packaging">梱包材・その他経費 <span class="hint">箱・緩衝材・印刷など</span></label>
+      <div class="field"><input type="number" id="packaging" value="150" min="0" inputmode="numeric"><span class="unit">円</span></div>
+
+      <div class="two">
+        <div>
+          <label for="minutes">作業時間</label>
+          <div class="field"><input type="number" id="minutes" value="90" min="0" inputmode="numeric"><span class="unit">分</span></div>
+        </div>
+        <div>
+          <label for="wage">自分の時給</label>
+          <div class="field"><input type="number" id="wage" value="1000" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        </div>
+      </div>
+
+      <label for="shipping">送料の自己負担 <span class="hint">送料込み価格にする場合。買い手負担なら0</span></label>
+      <div class="field"><input type="number" id="shipping" value="350" min="0" inputmode="numeric"><span class="unit">円</span></div>
+
+      <label for="profit">上乗せしたい利益 <span class="hint">工賃とは別に残したい分</span></label>
+      <div class="field"><input type="number" id="profit" value="300" min="0" inputmode="numeric"><span class="unit">円</span></div>
+
+      <h2 style="margin-top:24px"><span class="num">2</span>売る場所</h2>
+      <div class="presets" id="presets" role="group" aria-label="販売所">
+        <button type="button" data-fee="10.659" data-fixed="0" aria-pressed="true">minne</button>
+        <button type="button" data-fee="10.67" data-fixed="0" aria-pressed="false">Creema</button>
+        <button type="button" data-fee="5.6" data-fixed="45" aria-pressed="false">BOOTH</button>
+        <button type="button" data-fee="custom" data-fixed="0" aria-pressed="false">その他</button>
+      </div>
+      <div class="two">
+        <div>
+          <label for="feeRate">手数料率</label>
+          <div class="field"><input type="number" id="feeRate" value="10.659" min="0" max="99" step="0.001" inputmode="decimal"><span class="unit">%</span></div>
+        </div>
+        <div>
+          <label for="feeFixed">固定手数料 <span class="hint">1注文あたり</span></label>
+          <div class="field"><input type="number" id="feeFixed" value="0" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        </div>
+      </div>
+
+      <label for="round">価格の丸め方</label>
+      <select id="round">
+        <option value="1">1円単位（そのまま）</option>
+        <option value="10" selected>10円単位に切り上げ</option>
+        <option value="50">50円単位に切り上げ</option>
+        <option value="100">100円単位に切り上げ</option>
+      </select>
+      <p class="note">手数料率は2026年12月時点の目安です。販売所の公式ページで最新条件をご確認ください。入力内容はこのブラウザ内だけで処理され、送信されません。</p>
+    </section>
+
+    <section class="card" aria-label="計算結果" aria-live="polite">
+      <h2><span class="num">3</span>逆算結果</h2>
+      <div class="result-main">
+        <div class="label">おすすめ販売価格</div>
+        <div class="price" id="outPrice">—</div>
+        <div class="sub" id="outSub"></div>
+      </div>
+      <table>
+        <tr><td>材料費</td><td id="rMaterial"></td></tr>
+        <tr><td>梱包・その他経費</td><td id="rPackaging"></td></tr>
+        <tr><td>工賃（作業時間 × 時給）</td><td id="rLabor"></td></tr>
+        <tr><td>送料の自己負担</td><td id="rShipping"></td></tr>
+        <tr><td>上乗せ利益</td><td id="rProfit"></td></tr>
+        <tr><td>販売手数料</td><td id="rFee"></td></tr>
+        <tr class="total"><td>手元に残る合計</td><td id="rTake"></td></tr>
+      </table>
+
+      <div class="check">
+        <label for="myPrice">いま考えている価格で売ると？</label>
+        <div class="field"><input type="number" id="myPrice" placeholder="例：2500" min="0" inputmode="numeric"><span class="unit">円</span></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary" id="copyBtn">結果をコピー</button>
+        <button type="button" id="resetBtn">入力をリセット</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px" aria-label="販売所比較">
+    <h2><span class="num">4</span>販売所くらべ <span class="hint">同じ手取りを残すのに必要な価格</span></h2>
+    <table class="compare">
+      <thead><tr><th>販売所</th><th>手数料</th><th>必要な価格</th><th>手数料額</th></tr></thead>
+      <tbody id="compareBody"></tbody>
+    </table>
+    <p class="note">手数料が安い場所ほど、同じ手取りでも価格を下げられます。ただし集客力は販売所ごとに違うため、価格だけで決めず、売れやすさも合わせて検討してください。</p>
+  </section>
+
+  <footer>
+    本ツールは値付けの目安を計算するもので、税務・会計の助言ではありません。<br>
+    制作支援ツールや素材は <a href="https://proto-works-shop.booth.pm" target="_blank" rel="noopener">BOOTH「Proto Works」</a> でも公開しています。
+  </footer>
+</div>
+<div class="toast" id="toast">コピーしました</div>
+
+<script>
+"use strict";
+var MARKETPLACES = [
+  { name: "minne",  feeRate: 10.659, feeFixed: 0 },
+  { name: "Creema", feeRate: 10.67,     feeFixed: 0 },
+  { name: "BOOTH",  feeRate: 5.6,    feeFixed: 45 }
+];
+
+// 必要手取り(need)から販売価格を逆算する。
+// 価格 P、手数料率 r(%)、固定手数料 f のとき 手取り = P - P*r/100 - f = need
+// よって P = (need + f) / (1 - r/100)
+function calcPrice(need, feeRate, feeFixed, roundUnit) {
+  if (!(need >= 0) || feeRate < 0 || feeRate >= 100 || feeFixed < 0) return null;
+  var raw = (need + feeFixed) / (1 - feeRate / 100);
+  var unit = roundUnit > 0 ? roundUnit : 1;
+  return Math.ceil(raw / unit) * unit;
+}
+function feeOf(price, feeRate, feeFixed) {
+  return Math.round(price * feeRate / 100) + feeFixed;
+}
+function laborCost(minutes, wage) {
+  return Math.round(minutes / 60 * wage);
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { calcPrice: calcPrice, feeOf: feeOf, laborCost: laborCost, MARKETPLACES: MARKETPLACES };
+}
+
+if (typeof document !== "undefined") {
+  var $ = function (id) { return document.getElementById(id); };
+  var yen = function (n) { return n.toLocaleString("ja-JP") + "円"; };
+  var num = function (id) { var v = parseFloat($(id).value); return isNaN(v) || v < 0 ? 0 : v; };
+  var DEFAULTS = { material:800, packaging:150, minutes:90, wage:1000, shipping:350, profit:300, feeRate:10.659, feeFixed:0, round:"10", myPrice:"" };
+  var currentShop = "minne";
+
+  function render() {
+    var material = num("material"), packaging = num("packaging"),
+        shipping = num("shipping"), profit = num("profit"),
+        labor = laborCost(num("minutes"), num("wage")),
+        feeRate = Math.min(num("feeRate"), 99.999), feeFixed = num("feeFixed"),
+        roundUnit = parseInt($("round").value, 10) || 1;
+    var need = material + packaging + labor + shipping + profit;
+    var price = calcPrice(need, feeRate, feeFixed, roundUnit);
+    var fee = feeOf(price, feeRate, feeFixed);
+    var take = price - fee;
+
+    $("outPrice").textContent = yen(price);
+    $("outSub").textContent = currentShop + "で売る場合／手数料 " + yen(fee) + " を引いても必要分が残ります";
+    $("rMaterial").textContent = yen(material);
+    $("rPackaging").textContent = yen(packaging);
+    $("rLabor").textContent = yen(labor);
+    $("rShipping").textContent = yen(shipping);
+    $("rProfit").textContent = yen(profit);
+    $("rFee").textContent = "−" + yen(fee);
+    $("rTake").textContent = yen(take);
+
+    // 考えている価格のチェック: 経費+工賃を引いて残る額
+    var my = parseFloat($("myPrice").value);
+    var verdict = $("verdict");
+    if (isNaN(my) || my <= 0) {
+      verdict.textContent = "";
+    } else {
+      var myFee = feeOf(my, feeRate, feeFixed);
+      var left = my - myFee - (material + packaging + labor + shipping);
+      if (left >= 0) {
+        verdict.innerHTML = "手数料 " + yen(myFee) + " を引いて、工賃込みで <span class='pos'>" + yen(left) + " 残ります</span>";
+      } else {
+        verdict.innerHTML = "手数料 " + yen(myFee) + " を引くと、工賃込みで <span class='neg'>" + yen(-left) + " 足りません</span>";
+      }
+    }
+
+    // 販売所比較
+    var rows = MARKETPLACES.map(function (m) {
+      var p = calcPrice(need, m.feeRate, m.feeFixed, roundUnit);
+      return { name: m.name, feeRate: m.feeRate, feeFixed: m.feeFixed, price: p, fee: feeOf(p, m.feeRate, m.feeFixed) };
+    });
+    var best = Math.min.apply(null, rows.map(function (r) { return r.price; }));
+    $("compareBody").innerHTML = rows.map(function (r) {
+      var feeLabel = r.feeRate + "%" + (r.feeFixed ? "＋" + r.feeFixed + "円" : "");
+      return "<tr" + (r.price === best ? " class='best'" : "") + "><td>" + r.name + "</td><td>" + feeLabel + "</td><td>" + yen(r.price) + "</td><td>" + yen(r.fee) + "</td></tr>";
+    }).join("");
+
+    return { price: price, fee: fee, take: take, need: need, labor: labor,
+             material: material, packaging: packaging, shipping: shipping, profit: profit };
+  }
+
+  ["material","packaging","minutes","wage","shipping","profit","feeRate","feeFixed","myPrice"].forEach(function (id) {
+    $(id).addEventListener("input", render);
+  });
+  $("round").addEventListener("change", render);
+
+  $("presets").addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    Array.prototype.forEach.call(this.children, function (b) { b.setAttribute("aria-pressed", "false"); });
+    btn.setAttribute("aria-pressed", "true");
+    currentShop = btn.textContent;
+    if (btn.dataset.fee !== "custom") {
+      $("feeRate").value = btn.dataset.fee;
+      $("feeFixed").value = btn.dataset.fixed;
+    }
+    render();
+  });
+
+  $("copyBtn").addEventListener("click", function () {
+    var r = render();
+    var text = "【値付けメモ】" + currentShop + "\n"
+      + "販売価格: " + yen(r.price) + "\n"
+      + "材料費 " + yen(r.material) + "／梱包・経費 " + yen(r.packaging)
+      + "／工賃 " + yen(r.labor) + "／送料負担 " + yen(r.shipping)
+      + "／利益 " + yen(r.profit) + "\n"
+      + "販売手数料: " + yen(r.fee) + "／手元に残る合計: " + yen(r.take);
+    function done() {
+      var t = $("toast"); t.classList.add("show");
+      setTimeout(function () { t.classList.remove("show"); }, 1800);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else { done(); }
+  });
+
+  $("resetBtn").addEventListener("click", function () {
+    Object.keys(DEFAULTS).forEach(function (id) { $(id).value = DEFAULTS[id]; });
+    currentShop = "minne";
+    Array.prototype.forEach.call($("presets").children, function (b, i) {
+      b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    });
+    render();
+  });
+
+  render();
+}
+</script>
+</body>
+</html>
