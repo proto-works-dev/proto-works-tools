@@ -1,0 +1,10 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ものづくりタイプ診断</title><style>body{font-family:system-ui,sans-serif;background:#f8f7f4;color:#24332f;margin:0;padding:24px}main{max-width:720px;margin:auto;background:#fff;border-radius:16px;padding:28px;box-shadow:0 4px 24px #0001}button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:14px 18px;margin:6px;cursor:pointer;font-size:16px}.opt{display:block;width:100%;text-align:left;background:#eef6f4;color:#24332f}.card{border:2px solid #0f766e;border-radius:16px;padding:24px;text-align:center}.muted{color:#667}</style></head><body><main><h1>ものづくりタイプ診断</h1><p class="muted">8問・30秒。あなたはどのタイプ？</p><div id="app"></div></main><script>
+const Q=[["作るならまず？",["設計図を描く","とりあえず試作","素材を集める","人に見せて反応を見る"]],["失敗したら？",["原因を分析","すぐ作り直す","別の素材で挑戦","笑いに変える"]],["理想の完成形は？",["精密で美しい","速く使える","温かみがある","話題になる"]],["道具選びは？",["性能重視","手軽さ重視","質感重視","見た目重視"]],["作業中は？",["集中して静か","試行錯誤","手触りを楽しむ","発信しながら"]],["褒められたい言葉は？",["正確だね","速いね","味があるね","面白いね"]],["次に作りたいのは？",["実用品","便利グッズ","一点物","ネタ作品"]],["ものづくりの原動力は？",["完璧にしたい","問題を解きたい","手で作りたい","誰かを喜ばせたい"]]];
+const T=[["精密設計タイプ","設計と正確さで魅せる職人。"],["爆速試作タイプ","まず作って学ぶ実験家。"],["素材職人タイプ","質感と温かみを大切にする作り手。"],["発信クリエイタータイプ","反応を力に変える表現者。"]];
+let i=0,s=[0,0,0,0];const app=document.getElementById('app');
+function show(){if(i>=Q.length)return result();app.innerHTML=`<p>${i+1} / 8</p><h2>${Q[i][0]}</h2>`+Q[i][1].map((o,j)=>`<button class="opt" onclick="ans(${j})">${o}</button>`).join('')}
+function ans(j){s[j]++;i++;show()}
+function result(){let m=s.indexOf(Math.max(...s));app.innerHTML=`<div class="card"><p>あなたのタイプは</p><h2>${T[m][0]}</h2><p>${T[m][1]}</p></div><p><button onclick="share(${m})">結果を共有</button><button onclick="location.reload()">もう一度</button></p>`}
+async function share(m){let text=`ものづくりタイプ診断：${T[m][0]}でした！`;if(navigator.share)await navigator.share({title:document.title,text,url:location.href});else{await navigator.clipboard.writeText(text+' '+location.href);alert('共有文をコピーしました')}}
+show();
+</script></body></html>
